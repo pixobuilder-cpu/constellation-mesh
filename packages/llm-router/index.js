@@ -8,7 +8,6 @@ export async function askConstellationAI(env, prompt, options = {}) {
     contents: [{ parts: [{ text: prompt }] }]
   };
 
-  // 1. Tentative sur le pool interne Cloudflare AI Gateway (Clés Gemini x1..x4)
   if (env.CF_AI_GATEWAY_URL) {
     const gwRes = await fetch(env.CF_AI_GATEWAY_URL, {
       method: "POST",
@@ -19,16 +18,21 @@ export async function askConstellationAI(env, prompt, options = {}) {
       body: JSON.stringify(payload)
     });
 
+    const rawText = await gwRes.text();
+
     if (gwRes.ok) {
-      return { source: "gemini-gateway", data: await gwRes.json() };
+      try {
+        return { source: "gemini-gateway", data: JSON.parse(rawText) };
+      } catch {
+        throw new Error(`Réponse non-JSON reçue de l'URL IA : ${rawText.slice(0, 120)}`);
+      }
     }
 
     if (gwRes.status !== 429) {
-      throw new Error(`Erreur AI Gateway (${gwRes.status}): ${await gwRes.text()}`);
+      throw new Error(`Erreur AI Gateway (${gwRes.status}): ${rawText.slice(0, 200)}`);
     }
   }
 
-  // 2. Débordement décentralisé via x402 (USDC sur Base) si quota 429 atteint
   if (env.ENABLE_X402_FALLBACK === "true" && env.X402_LLM_ENDPOINT) {
     const fetchWithPayment = createX402Client(
       env.SAFE_SESSION_KEY,
