@@ -1,0 +1,11 @@
+{
+  "name": "node-dynamiclab",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": {
+    "@constellation/discovery-erc8004": "*",
+    "@constellation/llm-router": "*",
+    "@constellation/safe-x402-signer": "*"
+  }
+}

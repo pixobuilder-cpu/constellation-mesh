@@ -1,0 +1,18 @@
+name = "constellation-node-dynamiclab"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_NAME = "dynamiclab"
+ERC8004_REGISTRY = "0x0000000000000000000000000000000000008004"
+ENABLE_X402_FALLBACK = "true"
+MAX_X402_USD = "$0.02"
+
+[[durable_objects.bindings]]
+name = "NODE_MEMORY"
+class_name = "NodeMemory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NodeMemory"]
