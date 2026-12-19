@@ -46,7 +46,7 @@ app.use("/a2a", async (c, next) => {
   }
 
   const facilitator = new HTTPFacilitatorClient({
-    url: c.env.X402_FACILITATOR_URL || "https://x402.org/facilitator"
+    url: c.env.X402_FACILITATOR_URL || "https://facilitator.payai.network"
   });
   const server = new x402ResourceServer(facilitator).register(
     "eip155:8453",
