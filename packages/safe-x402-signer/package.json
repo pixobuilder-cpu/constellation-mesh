@@ -1,0 +1,6 @@
+{
+  "name": "@constellation/safe-x402-signer",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js"
+}

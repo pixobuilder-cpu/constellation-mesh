@@ -1,0 +1,15 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Constellation Autonomous Node",
+  "description": "Nœud autonome compatible A2A et micro-paiements x402",
+  "services": [
+    {
+      "name": "A2A",
+      "endpoint": "https://example.com",
+      "version": "0.3.0"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "supportedTrust": ["reputation", "crypto-economic"]
+}

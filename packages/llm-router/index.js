@@ -1,0 +1,58 @@
+import { createX402Client } from "@constellation/safe-x402-signer";
+
+export async function askConstellationAI(env, prompt, options = {}) {
+  const payload = {
+    systemInstruction: options.systemPrompt
+      ? { parts: [{ text: options.systemPrompt }] }
+      : undefined,
+    contents: [{ parts: [{ text: prompt }] }]
+  };
+
+  // 1. Tentative sur le pool interne Cloudflare AI Gateway (Clés Gemini x1..x4)
+  if (env.CF_AI_GATEWAY_URL) {
+    const gwRes = await fetch(env.CF_AI_GATEWAY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(env.CF_AIG_TOKEN ? { "cf-aig-authorization": `Bearer ${env.CF_AIG_TOKEN}` } : {})
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (gwRes.ok) {
+      return { source: "gemini-gateway", data: await gwRes.json() };
+    }
+
+    if (gwRes.status !== 429) {
+      throw new Error(`Erreur AI Gateway (${gwRes.status}): ${await gwRes.text()}`);
+    }
+  }
+
+  // 2. Débordement décentralisé via x402 (USDC sur Base) si quota 429 atteint
+  if (env.ENABLE_X402_FALLBACK === "true" && env.X402_LLM_ENDPOINT) {
+    const fetchWithPayment = createX402Client(
+      env.SAFE_SESSION_KEY,
+      options.maxSpendUsd || env.MAX_X402_USD || "$0.02"
+    );
+
+    const paidRes = await fetchWithPayment(env.X402_LLM_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: options.fallbackModel || "google/gemini-2.5-flash",
+        messages: [
+          ...(options.systemPrompt ? [{ role: "system", content: options.systemPrompt }] : []),
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+
+    if (!paidRes.ok) {
+      throw new Error(`Erreur Fallback x402 (${paidRes.status}): ${await paidRes.text()}`);
+    }
+
+    return { source: "x402-usdc", data: await paidRes.json() };
+  }
+
+  throw new Error("Quota Gemini dépassé et fallback x402 désactivé.");
+}
