@@ -39,7 +39,7 @@ export async function askConstellationAI(env, prompt, options = {}) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: options.fallbackModel || "google/gemini-2.5-flash",
+        model: options.fallbackModel || "google/gemini-3.5-flash-lite",
         messages: [
           ...(options.systemPrompt ? [{ role: "system", content: options.systemPrompt }] : []),
           { role: "user", content: prompt }
