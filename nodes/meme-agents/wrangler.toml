@@ -21,3 +21,7 @@ class_name = "NodeMemory"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["NodeMemory"]
+
+[[services]]
+binding = "PEER_DYNAMICLAB"
+service = "constellation-node-dynamiclab"
