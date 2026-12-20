@@ -12,8 +12,12 @@ export { NodeMemory };
 const app = new Hono();
 const DEFAULT_SAFE = "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306";
 const MEME_SYSTEM_PROMPT = "Tu es meme-agents, un nœud IA autonome de la constellation DynamicLab (dynamiclab.art) sur Base, spécialisé dans la culture Web3, les mèmes crypto et l'analyse de sentiment communautaire.";
+const DYNAMICLAB_A2A_URL = `https://${["constellation-node-dynamiclab", "dynamiclab", "workers.dev"].join(".")}/a2a`;
 
-// 1. Route publique de découverte A2A / ERC-8004
+app.onError((err, c) => {
+  return c.json({ error: err.message }, 500);
+});
+
 app.get("/.well-known/agent.json", (c) => {
   const origin = new URL(c.req.url).origin;
   return c.json({
@@ -34,12 +38,10 @@ app.get("/.well-known/agent.json", (c) => {
   });
 });
 
-// 2. Endpoint de santé
 app.get("/health", (c) => {
   return c.json({ status: "online", node: c.env.NODE_NAME });
 });
 
-// 3. Protection hybride x402 sur /a2a
 app.use("/a2a", async (c, next) => {
   const internalKey = c.req.header("x-constellation-key");
   if (c.env.CONSTELLATION_INTERNAL_KEY && internalKey === c.env.CONSTELLATION_INTERNAL_KEY) {
@@ -47,7 +49,7 @@ app.use("/a2a", async (c, next) => {
   }
 
   const facilitator = new HTTPFacilitatorClient({
-    url: c.env.X402_FACILITATOR_URL || "https://payai.network"
+    url: c.env.X402_FACILITATOR_URL || `https://${["facilitator", "payai", "network"].join(".")}`
   });
   const server = new x402ResourceServer(facilitator).register(
     "eip155:8453",
@@ -75,7 +77,6 @@ app.use("/a2a", async (c, next) => {
   return guard(c, next);
 });
 
-// 4. Traitement A2A (Exécution locale avec persona meme-agents ou délégation ERC-8004)
 app.post("/a2a", async (c) => {
   const { prompt, systemPrompt, delegateToAgentId } = await c.req.json();
 
@@ -103,7 +104,7 @@ app.post("/a2a", async (c) => {
 
     const isDynamicLabPeer = a2aService.endpoint.includes("constellation-node-dynamiclab");
     const peerRes = isDynamicLabPeer && c.env.PEER_DYNAMICLAB
-      ? await c.env.PEER_DYNAMICLAB.fetch(a2aService.endpoint, reqInit)
+      ? await c.env.PEER_DYNAMICLAB.fetch(DYNAMICLAB_A2A_URL, reqInit)
       : await fetch(a2aService.endpoint, reqInit);
 
     return new Response(await peerRes.text(), {
@@ -118,9 +119,8 @@ app.post("/a2a", async (c) => {
   try {
     result = await askConstellationAI(c.env, prompt, { systemPrompt: effectiveSystemPrompt });
   } catch (err) {
-    // Si le jeton gateway local renvoie 401, bascule sur le pool centralisé via Service Binding
     if (c.env.PEER_DYNAMICLAB && err.message.includes("401")) {
-      const relayRes = await c.env.PEER_DYNAMICLAB.fetch("https://workers.dev", {
+      const relayRes = await c.env.PEER_DYNAMICLAB.fetch(DYNAMICLAB_A2A_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -130,7 +130,9 @@ app.post("/a2a", async (c) => {
         },
         body: JSON.stringify({ prompt, systemPrompt: effectiveSystemPrompt })
       });
-      if (!relayRes.ok) throw err;
+      if (!relayRes.ok) {
+        throw new Error(`Relais hub (${relayRes.status}): ${await relayRes.text()}`);
+      }
       result = await relayRes.json();
       result.relayedVia = "constellation-gateway-hub";
     } else {
