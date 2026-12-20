@@ -1,0 +1,23 @@
+name = "constellation-node-meme-agents"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_NAME = "meme-agents"
+CF_ACCOUNT_ID = "b450873a98cb0eca3598d0cfdd6db45f"
+CF_GATEWAY_NAME = "constellation-gateway"
+ERC8004_REGISTRY = "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+BASE_RPC_URL = "https://mainnet.base.org"
+SAFE_TREASURY_ADDRESS = "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306"
+A2A_PRICE_USD = "$0.005"
+ENABLE_X402_FALLBACK = "true"
+MAX_X402_USD = "$0.02"
+
+[[durable_objects.bindings]]
+name = "NODE_MEMORY"
+class_name = "NodeMemory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NodeMemory"]

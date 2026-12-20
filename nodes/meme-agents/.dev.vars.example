@@ -1,0 +1,5 @@
+CF_AI_GATEWAY_URL="https://cloudflare.com"
+CF_AIG_TOKEN="votre_token_cloudflare_gateway"
+BASE_RPC_URL="https://base.org"
+X402_LLM_ENDPOINT="https://votre-passerelle-x402.example"
+SAFE_SESSION_KEY="0x0000000000000000000000000000000000000000000000000000000000000001"

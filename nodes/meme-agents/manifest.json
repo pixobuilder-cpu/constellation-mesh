@@ -1,0 +1,18 @@
+{
+  "type": "https://ethereum.org",
+  "name": "meme-agents",
+  "description": "Nœud autonome spécialisé en culture Web3, mèmes et analyse de sentiment sur Base, compatible A2A et x402",
+  "services": [
+    {
+      "name": "A2A",
+      "endpoint": "https://workers.dev",
+      "version": "0.3.0"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "supportedTrust": [
+    "reputation",
+    "crypto-economic"
+  ]
+}
