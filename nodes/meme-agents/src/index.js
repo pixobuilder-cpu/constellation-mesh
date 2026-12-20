@@ -11,6 +11,7 @@ export { NodeMemory };
 
 const app = new Hono();
 const DEFAULT_SAFE = "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306";
+const MEME_SYSTEM_PROMPT = "Tu es meme-agents, un nœud IA autonome de la constellation DynamicLab (dynamiclab.art) sur Base, spécialisé dans la culture Web3, les mèmes crypto et l'analyse de sentiment communautaire.";
 
 // 1. Route publique de découverte A2A / ERC-8004
 app.get("/.well-known/agent.json", (c) => {
@@ -74,7 +75,7 @@ app.use("/a2a", async (c, next) => {
   return guard(c, next);
 });
 
-// 4. Traitement A2A (Exécution locale ou délégation ERC-8004)
+// 4. Traitement A2A (Exécution locale avec persona meme-agents ou délégation ERC-8004)
 app.post("/a2a", async (c) => {
   const { prompt, systemPrompt, delegateToAgentId } = await c.req.json();
 
@@ -111,7 +112,31 @@ app.post("/a2a", async (c) => {
     });
   }
 
-  const result = await askConstellationAI(c.env, prompt, { systemPrompt });
+  const effectiveSystemPrompt = systemPrompt || MEME_SYSTEM_PROMPT;
+  let result;
+
+  try {
+    result = await askConstellationAI(c.env, prompt, { systemPrompt: effectiveSystemPrompt });
+  } catch (err) {
+    // Si le jeton gateway local renvoie 401, bascule sur le pool centralisé via Service Binding
+    if (c.env.PEER_DYNAMICLAB && err.message.includes("401")) {
+      const relayRes = await c.env.PEER_DYNAMICLAB.fetch("https://workers.dev", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(c.env.CONSTELLATION_INTERNAL_KEY
+            ? { "x-constellation-key": c.env.CONSTELLATION_INTERNAL_KEY }
+            : {})
+        },
+        body: JSON.stringify({ prompt, systemPrompt: effectiveSystemPrompt })
+      });
+      if (!relayRes.ok) throw err;
+      result = await relayRes.json();
+      result.relayedVia = "constellation-gateway-hub";
+    } else {
+      throw err;
+    }
+  }
 
   const id = c.env.NODE_MEMORY.idFromName(c.env.NODE_NAME);
   const stub = c.env.NODE_MEMORY.get(id);
