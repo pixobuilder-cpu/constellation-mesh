@@ -9,10 +9,21 @@
       "version": "0.3.0"
     }
   ],
+  "registrations": [
+    {
+      "agentId": 1242704,
+      "agentRegistry": "eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
+  ],
   "x402Support": true,
   "active": true,
   "supportedTrust": [
     "reputation",
     "crypto-economic"
-  ]
+  ],
+  "payments": {
+    "x402Support": true,
+    "network": "eip155:8453",
+    "payTo": "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306"
+  }
 }
