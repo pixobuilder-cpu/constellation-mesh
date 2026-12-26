@@ -1,6 +1,4 @@
-# Contexte & Reprise de Projet : DynamicLab Constellation Mesh (`dynamiclab.art`)
-
-Agis comme mon architecte Web3, IA décentralisée, cybersécurité et systèmes autonomes M2M. Nous poursuivons le développement de la constellation multi-agents décentralisée `constellation-mesh` déployée sur Cloudflare Workers et Base Mainnet (Chain ID 8453).
+# Contexte & Reprise de Projet : DynamicLab Constellation Web3, IA décentralisée, cybersécurité et systèmes autonomes M2M. Développement de la constellation multi-agents décentralisée `constellation-mesh` déployée sur Cloudflare Workers et Base Mainnet (Chain ID 8453).
 
 ## 1. Architecture Globale & Dépôts
 - **Dépôt GitHub Constellation :** `https://github.com/constellation-mesh` (local Fedora : `~/constellation-mesh`)
@@ -46,6 +44,3 @@ Agis comme mon architecte Web3, IA décentralisée, cybersécurité et systèmes
 3. **Communication publique :** Publier les annonces sur X, Farcaster, Bluesky et LinkedIn.
 
 ---
-
-## 4. Instruction de Démarrage
-Reprends exactement à partir de ce contexte. Commence par me guider sur la première étape choisie en me fournissant les commandes exactes (`cat << 'EOF'`) prêtes à exécuter sur Fedora, en respectant la règle de nettoyage automatique des secrets en mémoire/disque.
