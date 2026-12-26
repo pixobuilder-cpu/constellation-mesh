@@ -3,8 +3,8 @@
 Agis comme mon architecte Web3, IA décentralisée, cybersécurité et systèmes autonomes M2M. Nous poursuivons le développement de la constellation multi-agents décentralisée `constellation-mesh` déployée sur Cloudflare Workers et Base Mainnet (Chain ID 8453).
 
 ## 1. Architecture Globale & Dépôts
-- **Dépôt GitHub Constellation :** `https://github.com` (local Fedora : `~/constellation-mesh`)
-- **Dépôt GitHub Front-End / Gateway :** `https://github.com` (local Fedora : `~/dynamiclab-gateway`, domaine : `dynamiclab.art`)
+- **Dépôt GitHub Constellation :** `https://github.com/constellation-mesh` (local Fedora : `~/constellation-mesh`)
+- **Dépôt GitHub Front-End / Gateway :** `https://github.com/dynamiclab-gateway` (local Fedora : `~/dynamiclab-gateway`, domaine : `dynamiclab.art`)
 - **Infrastructure Cloudflare :**
   - Account ID : `b450873a98cb0eca3598d0cfdd6db45f`
   - Cloudflare AI Gateway : `constellation-gateway` (authentifiée via `CF_AIG_TOKEN`, modèle `gemini-3.5-flash-lite` avec pool `GEMINI_KEY_1..4` -> fallback direct -> débordement autonome HTTP 402 via `@x402/fetch` plafonné à `MAX_X402_USD = "$0.02"`).
@@ -25,16 +25,16 @@ Agis comme mon architecte Web3, IA décentralisée, cybersécurité et systèmes
 
 ## 2. État Validé en Production (26 Décembre 2026)
 1. **Sécurité On-Chain & Front-End (`DynamicLabWhitelist` — `0xb4a749125c1c197ac438ff4794a5c350da337af3`) :**
-   - Contrat actif sur Base Mainnet (`isWhitelisted(address)`, `getEntry(address)`, `addAddress`, `addBatch`, `removeAddress`, `transferOwnership`), publié sur GitHub `main` (`commit a078ecf`).
+   - Contrat actif sur Base Mainnet (`isWhitelisted(address)`, `getEntry(address)`, `addAddress`, `addBatch`, `removeAddress`, `transferOwnership`), publié sur GitHub `main` (`commit a078ecf`) avec utilitaire `contracts/whitelist-manager.js`.
    - Intercepteur EIP-1193 actif dans `~/dynamiclab-gateway/worker.js` (`commit de65816`) : bloque automatiquement tout `eth_sendTransaction` dont l'adresse `to` n'est pas dans la Whitelist.
    - Route `/api/mesh/status` et onglet **`AI Agents (ERC-8004)`** actifs en production sur `dynamiclab.art` (`Version ID: 108e7b90-e9b0-4a4a-b045-e652f8e5987a`).
 2. **Socle Immuable (`main`) :**
-   - `packages/discovery-erc8004`, `packages/llm-router`, `packages/safe-x402-signer`, `nodes/template-node` (Hono + `@x402/hono` à `$0.005` USDC via `https://payai.network`), et CLI `contracts/register-agent.js` (`viem` + `@irys/upload` + `@irys/upload-ethereum`).
+   - `packages/discovery-erc8004`, `packages/llm-router`, `packages/safe-x402-signer`, `nodes/template-node` (Hono + `@x402/hono` à `$0.005` USDC via `https://facilitator.payai.network`), et CLI `contracts/register-agent.js` (`viem` + `@irys/upload` + `@irys/upload-ethereum`).
 3. **Nœud Maître (`node/dynamiclab`) — Enregistré On-Chain :**
-   - Worker actif : `https://workers.dev`
+   - Worker actif : `https://dynamiclab.workers.dev`
    - **AgentID Base Mainnet :** `1238760` (`dynamiclab.base.eth`, Tx `0xbb230461e34d136038978986a8bc0db733f4bfba0e675fff7788bed62f3534ee`, Bloc `#72911952`).
 4. **Second Nœud (`node/meme-agents`) — Enregistré On-Chain & Délégation A2A Validée :**
-   - Worker actif : `https://workers.dev`
+   - Worker actif : `https://dynamiclab.workers.dev`
    - **AgentID Base Mainnet :** `1242704` (Tx `0x67679ae43a4f4d9b569e15aab618d830be67e09b41133ec95f946d9ac0dae8cd`, Bloc `#75554431`, manifeste Irys `https://irys.xyz`).
    - Manifeste `nodes/meme-agents/manifest.json` synchronisé avec `agentId: 1242704`, déployé sur Workers et poussé sur GitHub (`commit 5dbad42`).
 
