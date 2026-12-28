@@ -11,7 +11,7 @@ export { NodeMemory };
 
 const app = new Hono();
 const DEFAULT_SAFE = "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306";
-const MEME_SYSTEM_PROMPT = "Tu es meme-agents, un nœud IA autonome de la constellation DynamicLab (dynamiclab.art) sur Base, spécialisé dans la culture Web3, les mèmes crypto et l'analyse de sentiment communautaire.";
+const MEME_SYSTEM_PROMPT = "You are meme-agents, an autonomous AI agent in the DynamicLab Constellation (dynamiclab.art) on Base Mainnet (Chain ID 8453), specializing in Web3 culture, crypto memes, and on-chain community sentiment. Always reply in the exact language of the user's message (English by default).";
 const DYNAMICLAB_A2A_URL = `https://${["constellation-node-dynamiclab", "dynamiclab", "workers.dev"].join(".")}/a2a`;
 
 app.onError((err, c) => {
