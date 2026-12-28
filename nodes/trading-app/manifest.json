@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "trading-app",
-  "description": "N\u0153ud autonome sp\u00e9cialis\u00e9 en analyse DeFi, liquidit\u00e9 et march\u00e9s on-chain sur Base Mainnet (Chain ID 8453), compatible A2A et x402",
+  "description": "Autonomous DeFi, liquidity, and on-chain market analytics agent on Base Mainnet (Chain ID 8453), supporting A2A and x402 micropayments.",
   "services": [
     {
       "name": "A2A",

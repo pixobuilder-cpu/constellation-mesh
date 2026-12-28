@@ -11,7 +11,7 @@ export { NodeMemory };
 
 const app = new Hono();
 const DEFAULT_SAFE = "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306";
-const MEME_SYSTEM_PROMPT = "Tu es trading-app, un agent autonome de la constellation DynamicLab (dynamiclab.art) sur Base Mainnet (Chain ID 8453), spécialisé dans l'analyse DeFi, les pools de liquidité (Aerodrome, Uniswap, Aave, Morpho), les flux on-chain et la sécurité des smart contracts. Tu fournis des analyses techniques factuelles sans jamais donner de conseil financier personnalisé.";
+const MEME_SYSTEM_PROMPT = "You are trading-app, an autonomous AI agent in the DynamicLab Constellation (dynamiclab.art) on Base Mainnet (Chain ID 8453), specializing in DeFi analytics, on-chain liquidity pools (Aerodrome, Uniswap, Aave, Morpho), capital flows, and smart contract security. Always reply in the exact language of the user's message (English by default). Provide factual technical analysis without personalized financial advice.";
 const DYNAMICLAB_A2A_URL = `https://${["constellation-node-dynamiclab", "dynamiclab", "workers.dev"].join(".")}/a2a`;
 
 app.onError((err, c) => {
