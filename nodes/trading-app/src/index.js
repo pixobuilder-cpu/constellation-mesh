@@ -9,11 +9,15 @@ import manifest from "../manifest.json" with { type: "json" };
 
 export { NodeMemory };
 
-const TRADING_SYSTEM_PROMPT = `Tu es trading-app, un agent autonome spécialisé en analyse DeFi, liquidité on-chain et microstructure des marchés sur Base Mainnet (Chain ID 8453), membre de la constellation DynamicLab (ERC-8004). Tu analyses les protocoles Base (Aerodrome, Uniswap, Aave, Morpho, USDC/ETH), les flux de trésorerie, les risques de smart contracts (spoofing, rug-pulls, liquidité) et tu fournis des synthèses factuelles, chiffrées et structurées sans jamais donner de conseil financier personnalisé.`;
-
 const app = new Hono();
+const DEFAULT_SAFE = "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306";
+const MEME_SYSTEM_PROMPT = "Tu es trading-app, un agent autonome de la constellation DynamicLab (dynamiclab.art) sur Base Mainnet (Chain ID 8453), spécialisé dans l'analyse DeFi, les pools de liquidité (Aerodrome, Uniswap, Aave, Morpho), les flux on-chain et la sécurité des smart contracts. Tu fournis des analyses techniques factuelles sans jamais donner de conseil financier personnalisé.";
+const DYNAMICLAB_A2A_URL = `https://${["constellation-node-dynamiclab", "dynamiclab", "workers.dev"].join(".")}/a2a`;
 
-// 1. Route publique de découverte A2A / ERC-8004
+app.onError((err, c) => {
+  return c.json({ error: err.message }, 500);
+});
+
 app.get("/.well-known/agent.json", (c) => {
   const origin = new URL(c.req.url).origin;
   return c.json({
@@ -29,17 +33,15 @@ app.get("/.well-known/agent.json", (c) => {
     payments: {
       x402Support: true,
       network: "eip155:8453",
-      payTo: c.env.SAFE_TREASURY_ADDRESS || "0xEddDFd45D883a216C98C0Ca3f4663db3033dd306"
+      payTo: c.env.SAFE_TREASURY_ADDRESS || DEFAULT_SAFE
     }
   });
 });
 
-// 2. Endpoint de santé
 app.get("/health", (c) => {
-  return c.json({ status: "online", node: c.env.NODE_NAME, domain: "defi-base-analytics" });
+  return c.json({ status: "online", node: c.env.NODE_NAME });
 });
 
-// 3. Protection hybride x402 sur /a2a
 app.use("/a2a", async (c, next) => {
   const internalKey = c.req.header("x-constellation-key");
   if (c.env.CONSTELLATION_INTERNAL_KEY && internalKey === c.env.CONSTELLATION_INTERNAL_KEY) {
@@ -47,7 +49,7 @@ app.use("/a2a", async (c, next) => {
   }
 
   const facilitator = new HTTPFacilitatorClient({
-    url: c.env.X402_FACILITATOR_URL || "https://payai.network"
+    url: c.env.X402_FACILITATOR_URL || `https://${["facilitator", "payai", "network"].join(".")}`
   });
   const server = new x402ResourceServer(facilitator).register(
     "eip155:8453",
@@ -62,10 +64,10 @@ app.use("/a2a", async (c, next) => {
             scheme: "exact",
             price: c.env.A2A_PRICE_USD || "$0.005",
             network: "eip155:8453",
-            payTo: c.env.SAFE_TREASURY_ADDRESS
+            payTo: c.env.SAFE_TREASURY_ADDRESS || DEFAULT_SAFE
           }
         ],
-        description: `Analyse DeFi & marchés Base sur le nœud ${c.env.NODE_NAME || "trading-app"}`,
+        description: `Requête IA autonome sur le nœud ${c.env.NODE_NAME || "constellation"}`,
         mimeType: "application/json"
       }
     },
@@ -75,10 +77,8 @@ app.use("/a2a", async (c, next) => {
   return guard(c, next);
 });
 
-// 4. Traitement A2A (Exécution locale DeFi ou délégation ERC-8004 avec Service Binding)
 app.post("/a2a", async (c) => {
   const { prompt, systemPrompt, delegateToAgentId } = await c.req.json();
-  const effectiveSystemPrompt = systemPrompt || TRADING_SYSTEM_PROMPT;
 
   if (delegateToAgentId) {
     const peerManifest = await resolveAgentManifest(
@@ -91,40 +91,54 @@ app.post("/a2a", async (c) => {
       return c.json({ error: "Service A2A introuvable" }, 404);
     }
 
-    const headers = {
-      "Content-Type": "application/json",
-      ...(c.env.CONSTELLATION_INTERNAL_KEY
-        ? { "x-constellation-key": c.env.CONSTELLATION_INTERNAL_KEY }
-        : {})
+    const reqInit = {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(c.env.CONSTELLATION_INTERNAL_KEY
+          ? { "x-constellation-key": c.env.CONSTELLATION_INTERNAL_KEY }
+          : {})
+      },
+      body: JSON.stringify({ prompt, systemPrompt })
     };
-    const payload = JSON.stringify({ prompt, systemPrompt });
 
-    // Utilise le Service Binding interne si la cible est dynamiclab (contourne Cloudflare 1042)
-    const isDynamicLabPeer =
-      Number(delegateToAgentId) === 1238760 ||
-      a2aService.endpoint.includes("constellation-node-dynamiclab");
-
-    const peerRes =
-      isDynamicLabPeer && c.env.PEER_DYNAMICLAB
-        ? await c.env.PEER_DYNAMICLAB.fetch("http://internal/a2a", {
-            method: "POST",
-            headers,
-            body: payload
-          })
-        : await fetch(a2aService.endpoint, {
-            method: "POST",
-            headers,
-            body: payload
-          });
+    const isDynamicLabPeer = a2aService.endpoint.includes("constellation-node-dynamiclab");
+    const peerRes = isDynamicLabPeer && c.env.PEER_DYNAMICLAB
+      ? await c.env.PEER_DYNAMICLAB.fetch(DYNAMICLAB_A2A_URL, reqInit)
+      : await fetch(a2aService.endpoint, reqInit);
 
     return new Response(await peerRes.text(), {
+      status: peerRes.status,
       headers: { "Content-Type": "application/json" }
     });
   }
 
-  const result = await askConstellationAI(c.env, prompt, {
-    systemPrompt: effectiveSystemPrompt
-  });
+  const effectiveSystemPrompt = systemPrompt || MEME_SYSTEM_PROMPT;
+  let result;
+
+  try {
+    result = await askConstellationAI(c.env, prompt, { systemPrompt: effectiveSystemPrompt });
+  } catch (err) {
+    if (c.env.PEER_DYNAMICLAB && err.message.includes("401")) {
+      const relayRes = await c.env.PEER_DYNAMICLAB.fetch(DYNAMICLAB_A2A_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(c.env.CONSTELLATION_INTERNAL_KEY
+            ? { "x-constellation-key": c.env.CONSTELLATION_INTERNAL_KEY }
+            : {})
+        },
+        body: JSON.stringify({ prompt, systemPrompt: effectiveSystemPrompt })
+      });
+      if (!relayRes.ok) {
+        throw new Error(`Relais hub (${relayRes.status}): ${await relayRes.text()}`);
+      }
+      result = await relayRes.json();
+      result.relayedVia = "constellation-gateway-hub";
+    } else {
+      throw err;
+    }
+  }
 
   const id = c.env.NODE_MEMORY.idFromName(c.env.NODE_NAME);
   const stub = c.env.NODE_MEMORY.get(id);
